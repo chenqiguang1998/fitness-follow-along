@@ -34,7 +34,9 @@ npx serve .                   # 或任意静态服务器，然后浏览器打开
 
 ## 音乐
 
-鼓、贝斯、和弦垫全部用 WebAudio 现场合成（Am–F–C–G 走向，每个动作换一个调），由**和音符同一个时钟**排程，所以节拍天然对齐，也不需要任何音频文件。右上角 🔊 可静音。
+默认放一首 CC BY 4.0 的曲子 `assets/music/downtown-walk.mp3`（80 BPM），用 `playbackRate = 动作BPM / 80` 变速对齐，所以和音符落在同一拍上；播放位置由**和鼓点同一个时钟**算出来，暂停直接冻结 `AudioContext`。
+
+曲子的垫音和贝斯会让位，只保留合成的鼓点当节拍器。`file://` 打开、断网或解码失败时整段退回纯合成音（Am–F–C–G 走向，每个动作换一个调），功能和判定完全不受影响。右上角 🔊 可静音。
 
 ## 手机当体感手柄
 
@@ -59,7 +61,7 @@ npx serve .                   # 或任意静态服务器，然后浏览器打开
 | `assets/data.js` | 场景、肌群、21 个动作的关键帧（角度或脚/手目标点） |
 | `assets/rig.js` | 侧视人偶：正向运动学 + 两骨 IK，所以脚不会在地上滑 |
 | `assets/bodymap.js` | 正面肌群示意图，斜纹表示身体背面 |
-| `assets/rhythm.js` | WebAudio 音乐排程（鼓/贝斯/和弦）、判定、计分 |
+| `assets/rhythm.js` | 曲子变速对齐 + WebAudio 鼓点兜底、判定、计分 |
 | `assets/motion.js` | 手机加速度 → 强度/倾角，晃动的上升沿与防抖判定 |
 | `assets/link.js` | PeerJS 4 位房间码配对，电脑侧收、手机侧发 |
 | `assets/app.js` | 四个页面（选动作 / 训练 / 结算 / 手机体感）的组装 |
@@ -70,7 +72,8 @@ npx serve .                   # 或任意静态服务器，然后浏览器打开
 ## 素材与许可
 
 - 动作要点、肌群命名对齐 [free-exercise-db](https://github.com/yuhonas/free-exercise-db)（Unlicense，公有领域）。该库的动作配图版权不明，本项目**没有**使用，人偶与肌群图全部 SVG 自绘。
-- 鼓点与击打音效用 WebAudio 实时合成，不含任何音频文件。
+- 背景音乐：**Downtown Walk** by &lt; e s c p &gt; / FSM Team，80 BPM，来自 [free-stock-music.com](https://www.free-stock-music.com/fsm-team-escp-downtown-walk.html)，许可是 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。使用时请保留页脚与本节署名。
+- 鼓点与击打音效用 WebAudio 实时合成，不含音频文件。
 
 `shortcut: 动作只有 21 个且都是侧视单关节链，加新动作要同时补关键帧和肌群区域，超过 30 个动作时再考虑导入标准数据集。`
 `shortcut: 手机配对只做一对一、只跑 PeerJS 公共信令，没有房间列表和重连退避；约 4 位码够用，人多或想复用房间时换成自己的信令服务。`

@@ -126,4 +126,8 @@ Motion.push(0.05, 0.3);
 assert.equal(Motion.push(0.9, 0.4), true, '回落且够间隔后应再次触发');
 assert.equal(Motion.push(0.9, 1.0), true, '点按模式没有低值帧，0.5 秒后也该能再次触发');
 
+// 8. 没有 AudioContext / fetch 时（node 里就是这样）曲子必须安静地退回合成音，不抛错
+Rhythm.prep(EXERCISES[0]);
+assert.equal(Rhythm.music, null, '拿不到曲子时应直接走合成音');
+
 console.log(`ok · ${EXERCISES.length} 个动作 / ${SCENES.length} 个场景 · 几何、节拍、判定、体感全部通过`);
