@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1a">
+<title>跟练 · FIT PLAY</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main id="app">
+
+  <!-- 首页 -->
+  <section class="screen on" id="s-home">
+    <header class="hero">
+      <div class="logo">跟练<span>·</span>FIT PLAY</div>
+      <p class="sub">五个场景 · 十个动作 · 跟着节拍做</p>
+    </header>
+    <div class="scenes" id="scenes"></div>
+    <div class="sec-head"><h2 id="sceneTitle">居家</h2><small id="sceneHint"></small></div>
+    <div class="ex-list" id="exList"></div>
+    <footer class="foot">动作要点与肌群命名参考 free-exercise-db（Unlicense）· 人偶为 SVG 自绘</footer>
+  </section>
+
+  <!-- 训练页 -->
+  <section class="screen" id="s-train">
+    <div class="topbar">
+      <button class="icon-btn" id="btnQuit" aria-label="结束">✕</button>
+      <div class="tb-mid"><b id="exName">—</b><small id="exMeta"></small></div>
+      <button class="icon-btn" id="btnPause" aria-label="暂停">⏸</button>
+    </div>
+    <div class="train-grid">
+      <div class="stage">
+        <svg id="rigSvg" viewBox="0 0 300 300" aria-label="动作示范"></svg>
+        <div class="stage-hud">
+          <span id="phaseLabel" class="phase">准备</span>
+          <span id="repLabel" class="rep">0 / 0</span>
+        </div>
+        <div class="countdown" id="countdown"></div>
+      </div>
+
+      <div class="lane" id="lane">
+        <div class="lane-track" id="laneTrack"></div>
+        <div class="hitline"></div>
+        <div class="lane-tip">空格 / 点这里</div>
+        <div class="judge" id="judge"></div>
+      </div>
+
+      <aside class="side">
+        <svg id="mapSvg" viewBox="0 0 140 300" aria-label="肌群示意"></svg>
+        <div class="legend" id="legend"></div>
+        <ul class="cues" id="cues"></ul>
+      </aside>
+    </div>
+
+    <div class="hud">
+      <div><b id="hudScore">0</b><span>分数</span></div>
+      <div><b id="hudCombo">0</b><span>连击</span></div>
+      <div><b id="hudAcc">100%</b><span>准确</span></div>
+      <div><b id="hudTime">0s</b><span>剩余</span></div>
+    </div>
+    <div class="tapzone" id="tapzone"><span>跟着鼓点敲</span></div>
+  </section>
+
+  <!-- 结算页 -->
+  <section class="screen" id="s-result">
+    <div class="result">
+      <div class="rank" id="rank">S</div>
+      <div class="rank-sub" id="rankSub">完成</div>
+      <div class="stat-row" id="statRow"></div>
+      <svg id="resultMap" viewBox="0 0 140 300" class="result-map" aria-label="本次练到的肌群"></svg>
+      <div class="tags" id="resultTags"></div>
+      <div class="btns">
+        <button class="btn primary" id="btnAgain">再来一次</button>
+        <button class="btn" id="btnBack">换个动作</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+<script src="assets/data.js"></script>
+<script src="assets/rig.js"></script>
+<script src="assets/bodymap.js"></script>
+<script src="assets/rhythm.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

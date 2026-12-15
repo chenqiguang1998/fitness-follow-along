@@ -1,0 +1,140 @@
+// 节拍引擎：WebAudio 合成鼓点（不依赖任何音频文件）+ 判定 + 计分
+const Rhythm = (() => {
+  const WIN = { perfect: 0.09, great: 0.17, good: 0.26 };
+  const PTS = { perfect: 100, great: 70, good: 40, miss: 0 };
+  const perf = () => performance.now() / 1000;
+
+  const R = {
+    ctx: null, notes: [], bpm: 80, bpr: 4, spb: 0.75, totalBeats: 0, accents: [0],
+    t0: 0, acc: 0, paused: false, pausedAt: 0, running: false, nextBeat: 0, lead: 3,
+    counts: { perfect: 0, great: 0, good: 0, miss: 0 }, combo: 0, maxCombo: 0, score: 0,
+    onJudge: null, onFinish: null, timer: null,
+
+    prep(ex) {
+      this.bpm = ex.bpm; this.bpr = ex.bpr; this.spb = 60 / ex.bpm;
+      this.accents = ex.accents;
+      this.totalBeats = ex.reps * ex.bpr;
+      this.notes = [];
+      for (let r = 0; r < ex.reps; r++)
+        for (const a of ex.accents) this.notes.push({ t: (r * ex.bpr + a) * this.spb, hit: null });
+      this.counts = { perfect: 0, great: 0, good: 0, miss: 0 };
+      this.combo = this.maxCombo = this.score = 0;
+      this.running = false; this.paused = false; this.nextBeat = 0;
+    },
+
+    audio() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        this.ctx = new AC();
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return this.ctx;
+    },
+
+    start() {
+      this.audio();
+      this.t0 = perf(); this.acc = 0; this.paused = false; this.running = true;
+      this.nextBeat = 0;
+      clearInterval(this.timer);
+      this.timer = setInterval(() => this.sched(), 40);
+      this.sched();
+    },
+
+    now() { return perf() - this.t0 - this.acc - this.lead; },
+
+    pause() {
+      if (!this.running || this.paused) return;
+      this.paused = true; this.pausedAt = perf();
+      if (this.ctx) this.ctx.suspend();
+    },
+    resume() {
+      if (!this.paused) return;
+      this.acc += perf() - this.pausedAt;
+      this.paused = false;
+      if (this.ctx) this.ctx.resume();
+      this.nextBeat = Math.max(0, Math.ceil((this.now() + 0.05) / this.spb));
+    },
+    stop() { this.running = false; clearInterval(this.timer); if (this.ctx) this.ctx.suspend(); },
+
+    sched() {
+      if (!this.running || this.paused || !this.ctx) return;
+      const t = this.now();
+      while (this.nextBeat * this.spb < t + 0.4 && this.nextBeat <= this.totalBeats) {
+        const b = this.nextBeat++;
+        const when = this.ctx.currentTime + Math.max(0, b * this.spb - t);
+        const accent = this.accents.includes(b % this.bpr);
+        if (accent) this.kick(when); else this.tick(when);
+      }
+    },
+
+    kick(when) {
+      const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(120, when);
+      o.frequency.exponentialRampToValueAtTime(46, when + 0.16);
+      g.gain.setValueAtTime(0.32, when);
+      g.gain.exponentialRampToValueAtTime(0.001, when + 0.22);
+      o.connect(g).connect(c.destination); o.start(when); o.stop(when + 0.24);
+    },
+    tick(when) {
+      const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(1500, when);
+      g.gain.setValueAtTime(0.045, when);
+      g.gain.exponentialRampToValueAtTime(0.001, when + 0.04);
+      o.connect(g).connect(c.destination); o.start(when); o.stop(when + 0.05);
+    },
+    ding(kind) {
+      const c = this.audio(); if (!c) return;
+      const f = { perfect: 1320, great: 990, good: 740 }[kind] || 500;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'triangle'; o.frequency.value = f;
+      const w = c.currentTime;
+      g.gain.setValueAtTime(0.16, w);
+      g.gain.exponentialRampToValueAtTime(0.001, w + 0.16);
+      o.connect(g).connect(c.destination); o.start(w); o.stop(w + 0.18);
+    },
+
+    // 玩家敲一下：取最近的未判定音符
+    tap() {
+      if (!this.running || this.paused) return;
+      const t = this.now();
+      let best = null, bd = 1e9;
+      for (const n of this.notes) {
+        if (n.hit) continue;
+        const d = Math.abs(n.t - t);
+        if (d < bd) { bd = d; best = n; }
+      }
+      if (!best || bd > WIN.good) return;
+      const kind = bd <= WIN.perfect ? 'perfect' : bd <= WIN.great ? 'great' : 'good';
+      this.judge(best, kind);
+    },
+
+    judge(n, kind) {
+      n.hit = kind;
+      this.counts[kind]++;
+      this.score += PTS[kind];
+      if (kind === 'miss') { this.combo = 0; }
+      else { this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo); this.ding(kind); }
+      if (this.onJudge) this.onJudge(kind, this.combo);
+    },
+
+    // 漏掉的就判 miss，别让玩家白嫖
+    tick() {
+      if (!this.running || this.paused) return;
+      const t = this.now();
+      for (const n of this.notes) if (!n.hit && t > n.t + WIN.good) this.judge(n, 'miss');
+      if (t > this.totalBeats * this.spb + 0.35) { this.running = false; clearInterval(this.timer); if (this.onFinish) this.onFinish(); }
+    },
+
+    stats() {
+      const total = this.notes.length || 1;
+      const hitN = this.counts.perfect + this.counts.great + this.counts.good + this.counts.miss;
+      const acc = (this.counts.perfect * 100 + this.counts.great * 70 + this.counts.good * 40) / total;
+      const rank = acc >= 95 ? 'S' : acc >= 88 ? 'A' : acc >= 78 ? 'B' : acc >= 65 ? 'C' : 'D';
+      return { acc, rank, total, hitN, ...this.counts, maxCombo: this.maxCombo, score: this.score };
+    }
+  };
+  return R;
+})();
