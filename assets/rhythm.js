@@ -3,9 +3,12 @@ const Rhythm = (() => {
   const WIN = { perfect: 0.09, great: 0.17, good: 0.26 };
   const PTS = { perfect: 100, great: 70, good: 40, miss: 0 };
   const perf = () => performance.now() / 1000;
+  // Am - F - C - G 的相对半音，配任何 BPM 都能用
+  const CHORDS = [0, -4, 3, -2];
+  const hz = n => 55 * Math.pow(2, n / 12);
 
   const R = {
-    ctx: null, notes: [], bpm: 80, bpr: 4, spb: 0.75, totalBeats: 0, accents: [0],
+    ctx: null, master: null, muted: false, seed: 0, notes: [], bpm: 80, bpr: 4, spb: 0.75, totalBeats: 0, accents: [0],
     t0: 0, acc: 0, paused: false, pausedAt: 0, running: false, nextBeat: 0, lead: 3,
     counts: { perfect: 0, great: 0, good: 0, miss: 0 }, combo: 0, maxCombo: 0, score: 0,
     onJudge: null, onFinish: null, timer: null,
@@ -13,6 +16,8 @@ const Rhythm = (() => {
     prep(ex) {
       this.bpm = ex.bpm; this.bpr = ex.bpr; this.spb = 60 / ex.bpm;
       this.accents = ex.accents;
+      // 每个动作换一个调，免得每个动作听起来一模一样
+      this.seed = [...ex.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 5 - 2;
       this.totalBeats = ex.reps * ex.bpr;
       this.notes = [];
       for (let r = 0; r < ex.reps; r++)
@@ -27,9 +32,17 @@ const Rhythm = (() => {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
         this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.9;
+        this.master.connect(this.ctx.destination);
       }
       if (this.ctx.state === 'suspended') this.ctx.resume();
       return this.ctx;
+    },
+
+    setMuted(m) {
+      this.muted = m;
+      if (this.audio() && this.master) this.master.gain.value = m ? 0 : 0.9;
     },
 
     start() {
@@ -65,6 +78,10 @@ const Rhythm = (() => {
         const when = this.ctx.currentTime + Math.max(0, b * this.spb - t);
         const accent = this.accents.includes(b % this.bpr);
         if (accent) this.kick(when); else this.tick(when);
+        // 音乐和音符共用这一个时钟，所以永远不会跑偏
+        const chord = CHORDS[Math.floor(b / this.bpr) % CHORDS.length] + this.seed;
+        if (b % this.bpr === 0) { this.pad(when, chord); this.bass(when, chord); }
+        else if (accent) this.bass(when, chord);
       }
     },
 
@@ -75,7 +92,7 @@ const Rhythm = (() => {
       o.frequency.exponentialRampToValueAtTime(46, when + 0.16);
       g.gain.setValueAtTime(0.32, when);
       g.gain.exponentialRampToValueAtTime(0.001, when + 0.22);
-      o.connect(g).connect(c.destination); o.start(when); o.stop(when + 0.24);
+      o.connect(g).connect(this.master); o.start(when); o.stop(when + 0.24);
     },
     tick(when) {
       const c = this.ctx, o = c.createOscillator(), g = c.createGain();
@@ -83,7 +100,31 @@ const Rhythm = (() => {
       o.frequency.setValueAtTime(1500, when);
       g.gain.setValueAtTime(0.045, when);
       g.gain.exponentialRampToValueAtTime(0.001, when + 0.04);
-      o.connect(g).connect(c.destination); o.start(when); o.stop(when + 0.05);
+      o.connect(g).connect(this.master); o.start(when); o.stop(when + 0.05);
+    },
+    // 贝斯：小节起点和重拍各一次
+    bass(when, n) {
+      const c = this.ctx, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.value = hz(n);
+      f.type = 'lowpass'; f.frequency.setValueAtTime(440, when); f.Q.value = 5;
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.exponentialRampToValueAtTime(0.14, when + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, when + this.spb * 0.9);
+      o.connect(f).connect(g).connect(this.master);
+      o.start(when); o.stop(when + this.spb);
+    },
+    // 和弦垫：每小节三个音，起音慢、留满一小节
+    pad(when, n) {
+      const c = this.ctx, len = this.spb * this.bpr;
+      for (const d of [0, 3, 7]) {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'triangle'; o.frequency.value = hz(n + d + 24);
+        g.gain.setValueAtTime(0.0001, when);
+        g.gain.exponentialRampToValueAtTime(0.026, when + 0.25);
+        g.gain.exponentialRampToValueAtTime(0.001, when + len);
+        o.connect(g).connect(this.master);
+        o.start(when); o.stop(when + len + 0.05);
+      }
     },
     ding(kind) {
       const c = this.audio(); if (!c) return;
@@ -93,7 +134,7 @@ const Rhythm = (() => {
       const w = c.currentTime;
       g.gain.setValueAtTime(0.16, w);
       g.gain.exponentialRampToValueAtTime(0.001, w + 0.16);
-      o.connect(g).connect(c.destination); o.start(w); o.stop(w + 0.18);
+      o.connect(g).connect(this.master); o.start(w); o.stop(w + 0.18);
     },
 
     // 玩家敲一下：取最近的未判定音符

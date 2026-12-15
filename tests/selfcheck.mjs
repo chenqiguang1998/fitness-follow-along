@@ -7,12 +7,12 @@ import assert from 'node:assert/strict';
 
 const root = path.resolve(import.meta.dirname, '..');
 const ctx = vm.createContext({ window: {}, performance, console, setInterval: () => 0, clearInterval: () => {} });
-for (const f of ['data.js', 'rig.js', 'bodymap.js', 'rhythm.js']) {
+for (const f of ['data.js', 'rig.js', 'bodymap.js', 'motion.js', 'rhythm.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, 'assets', f), 'utf8'), ctx, { filename: f });
 }
 const load = expr => vm.runInContext(expr, ctx);
 const { EXERCISES, SCENES, MUSCLES } = load('({ EXERCISES, SCENES, MUSCLES })');
-const Rig = load('Rig'), Rhythm = load('Rhythm'), BodyMap = load('BodyMap');
+const Rig = load('Rig'), Rhythm = load('Rhythm'), BodyMap = load('BodyMap'), Motion = load('Motion');
 const REGIONS = Object.keys(BodyMap.REGIONS);
 
 const framesOf = ex => Rig.buildFrames(ex);
@@ -111,4 +111,19 @@ assert.equal(Rhythm.counts.perfect, 1, '准点敲没判 PERFECT');
 Rhythm.prep(EXERCISES[0]); clockAt(0.43); Rhythm.tap();   // 0.86s 的两拍之间，离两边都 >0.4s
 assert.equal(Rhythm.counts.perfect + Rhythm.counts.great + Rhythm.counts.good + Rhythm.counts.miss, 0, '空档敲不该判定');
 
-console.log(`ok · ${EXERCISES.length} 个动作 / ${SCENES.length} 个场景 · 几何、节拍、判定全部通过`);
+// 7. 手机体感：静止不该有强度，一记晃动要过阈值；触发要防抖
+const st = {};
+assert.ok(Motion.filter(st, 9.8) < 0.05, '静止时强度应接近 0');
+assert.ok(Motion.filter(st, 18.8) > 0.5, '一记晃动应给出高强度');
+assert.ok(Math.abs(Motion.tilt({ x: 0, y: 0, z: 9.8 })) < 1, '竖直拿走时倾角应约 0°');
+assert.equal(Motion.tilt({ x: 9.8, y: 0, z: 0 }), 90, '平放时倾角应约 90°');
+Motion.reset();
+assert.equal(Motion.push(0.9, 0), true, '第一次晃动应算一次击打');
+assert.equal(Motion.push(0.9, 0.1), false, '没回落时不该连续触发');
+Motion.push(0.05, 0.12);
+assert.equal(Motion.push(0.9, 0.15), false, '距上次只有 150ms，抖动不该再触发');
+Motion.push(0.05, 0.3);
+assert.equal(Motion.push(0.9, 0.4), true, '回落且够间隔后应再次触发');
+assert.equal(Motion.push(0.9, 1.0), true, '点按模式没有低值帧，0.5 秒后也该能再次触发');
+
+console.log(`ok · ${EXERCISES.length} 个动作 / ${SCENES.length} 个场景 · 几何、节拍、判定、体感全部通过`);

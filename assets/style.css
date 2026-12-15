@@ -191,3 +191,38 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .btns { display: flex; gap: 10px; width: 100%; margin-top: 4px; }
 .btn { flex: 1; height: 46px; border-radius: 13px; border: 1px solid var(--line); background: var(--panel); font-size: 14px; }
 .btn.primary { background: var(--acc); color: #05131a; font-weight: 700; border-color: transparent; }
+
+/* ---------- 手机体感 ---------- */
+#s-train { position: relative; }
+.motion {
+  position: relative; flex: none; height: 26px; border-radius: 10px; overflow: hidden; display: grid; place-items: center;
+  border: 1px solid var(--line); background: var(--panel); touch-action: manipulation; user-select: none;
+}
+.motion i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(124,247,196,.25), rgba(124,247,196,.75)); }
+.motion.hot i { background: linear-gradient(90deg, rgba(255,176,32,.35), rgba(255,176,32,.85)); }
+.motion span { position: relative; font-size: 11px; letter-spacing: .06em; color: var(--txt); }
+
+.pair {
+  position: absolute; inset: 54px 10px auto 10px; z-index: 9; display: none; flex-direction: column; gap: 8px; align-items: center;
+  padding: 16px; border-radius: var(--r); text-align: center; background: #0d1522;
+  border: 1px solid rgba(124,247,196,.35); box-shadow: 0 18px 44px rgba(0,0,0,.7);
+}
+.pair.on { display: flex; }
+.pair b { font-size: 14px; }
+.pair-code { font-size: 34px; font-weight: 800; letter-spacing: .28em; color: var(--acc); font-variant-numeric: tabular-nums; }
+.pair small { color: var(--dim); font-size: 11.5px; line-height: 1.6; }
+.pair-state { font-size: 12px; color: var(--dim); }
+
+.phone-link {
+  margin-top: 12px; padding: 7px 14px; border-radius: 99px; font-size: 12.5px; color: var(--acc);
+  border: 1px solid rgba(124,247,196,.35); background: rgba(124,247,196,.08);
+}
+.phone-box { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 420px; margin: 0 auto; }
+.phone-box p { margin: 0; color: var(--dim); font-size: 13px; line-height: 1.65; }
+.code-input {
+  height: 60px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel);
+  color: var(--txt); text-align: center; font-size: 30px; letter-spacing: .3em; font-variant-numeric: tabular-nums;
+}
+.phone-state { text-align: center; font-size: 13px; color: var(--dim); }
+.phone-state.on { color: var(--acc); }
+.icon-btn.ghost { border-color: transparent; background: none; }

@@ -29,7 +29,7 @@
   }
 
   function show(id) {
-    state.screen = id === 's-home' ? 'home' : id === 's-train' ? 'train' : 'result';
+    state.screen = id.replace('s-', '');
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
     window.scrollTo(0, 0);
   }
@@ -110,6 +110,12 @@
     if (t < -0.15) { cd.textContent = Math.ceil(-t); cd.classList.add('show'); }
     else if (t < 0.45) { cd.textContent = 'GO'; cd.classList.add('show'); }
     else if (cd.classList.contains('show')) cd.classList.remove('show');
+
+    if (phoneLive && performance.now() - lastRx > 900) {
+      phoneLive = false; Motion.reset();
+      $('#motionBar').style.width = '0%';
+      $('#motionTxt').textContent = lastRx ? '📱 手机断开' : '📱 已连上，等手机数据';
+    }
   }
 
   function onJudge(kind) {
@@ -173,6 +179,98 @@
     if (e.code === 'Escape') quit();
     if (e.code === 'KeyP') togglePause();
   });
+
+  // ---------- 手机体感 ----------
+  let lastRx = 0, phoneLive = false, sensorsOn = false, lastTx = 0;
+  const filt = { lp: null };
+
+  function meter(bar, txt, v, tilt) {
+    bar.style.width = Math.round(Math.min(1, v) * 100) + '%';
+    bar.parentElement.classList.toggle('hot', v > 0.45);
+    txt.textContent = v > 0.02 ? `体感 ${Math.round(v * 100)}%${tilt == null ? '' : ` · 倾斜 ${tilt}°`}` : '安静';
+  }
+
+  const phoneState = (s, on) => {
+    const el = $('#phoneState');
+    el.textContent = s;
+    el.classList.toggle('on', !!on);
+  };
+
+  // 电脑侧：手机传来的强度够猛就当成一次击打
+  Link.onData = d => {
+    lastRx = performance.now();
+    phoneLive = true;
+    if (Motion.push(d.i, lastRx / 1000)) Rhythm.tap();
+    meter($('#motionBar'), $('#motionTxt'), Motion.v, d.a);
+  };
+
+  $('#btnPair').onclick = async () => {
+    $('#pairBox').classList.add('on');
+    if (Link.code) { $('#pairCodeTxt').textContent = Link.code; return; }
+    Link.onState = s => {
+      phoneLive = s === '已连接';
+      $('#pairState').textContent = s;
+      $('#motionTxt').textContent = phoneLive ? '📱 手机已连接' : '📱 未连接手机';
+    };
+    $('#pairState').textContent = '正在申请房间号…';
+    try {
+      $('#pairCodeTxt').textContent = await Link.host();
+      $('#pairState').textContent = '等手机连进来';
+    } catch (e) { $('#pairState').textContent = e.message; }
+  };
+  $('#btnPairClose').onclick = () => $('#pairBox').classList.remove('on');
+
+  // 手机侧：连上之后开陀螺仪，把强度和倾角发回去
+  async function startSensors() {
+    if (!('DeviceMotionEvent' in window)) return phoneState('这台设备没有陀螺仪，点下面的条代替', true);
+    if (typeof DeviceMotionEvent.requestPermission === 'function') {
+      try { if (await DeviceMotionEvent.requestPermission() !== 'granted') throw 0; }
+      catch { return phoneState('没给运动权限，点下面的条代替', true); }
+    }
+    window.addEventListener('devicemotion', e => {
+      const a = e.accelerationIncludingGravity;
+      if (!a) return;
+      const i = Motion.filter(filt, Math.hypot(a.x || 0, a.y || 0, a.z || 0));
+      const tilt = Motion.tilt(a);
+      meter($('#phoneBar'), $('#phoneTxt'), i, tilt);
+      const now = performance.now();
+      if (now - lastTx < 35) return;   // ~28Hz 够判定窗口用，也省电
+      lastTx = now;
+      Link.send({ i, a: tilt });
+    });
+    phoneState('陀螺仪已开 · 晃一下试试', true);
+  }
+
+  $('#btnPhone').onclick = () => show('s-phone');
+  $('#btnPhoneBack').onclick = quit;
+
+  $('#btnConnect').onclick = async () => {
+    const code = $('#pairCode').value.replace(/\D/g, '');
+    if (code.length !== 4) return phoneState('要 4 位数字');
+    phoneState('连接中…');
+    Link.onState = s => {
+      phoneState(s, s === '已连接');
+      if (s === '已连接' && !sensorsOn) { sensorsOn = true; startSensors(); }
+    };
+    try { await Link.join(code); } catch (e) { phoneState(e.message); }
+  };
+
+  // 没有陀螺仪（或没给权限）也能当手柄玩。pointerdown 优先，click 兜底，150ms 内不重复发。
+  let lastHit = 0;
+  const sendHit = () => {
+    const now = performance.now();
+    if (now - lastHit < 150) return;
+    lastHit = now;
+    Link.send({ i: 1, a: 0 });
+    phoneState('已发送一次击打', true);
+  };
+  $('#phoneTap').addEventListener('pointerdown', sendHit);
+  $('#phoneTap').addEventListener('click', sendHit);
+
+  $('#btnMute').onclick = () => {
+    Rhythm.setMuted(!Rhythm.muted);
+    $('#btnMute').textContent = Rhythm.muted ? '🔇' : '🔊';
+  };
 
   renderScenes();
   renderList();

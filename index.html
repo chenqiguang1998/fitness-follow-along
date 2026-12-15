@@ -14,7 +14,8 @@
   <section class="screen on" id="s-home">
     <header class="hero">
       <div class="logo">跟练<span>·</span>FIT PLAY</div>
-      <p class="sub">五个场景 · 十个动作 · 跟着节拍做</p>
+      <p class="sub">五个场景 · 二十一个动作 · 跟着音乐节拍做</p>
+      <button class="phone-link" id="btnPhone">📱 用手机当体感手柄</button>
     </header>
     <div class="scenes" id="scenes"></div>
     <div class="sec-head"><h2 id="sceneTitle">居家</h2><small id="sceneHint"></small></div>
@@ -27,6 +28,8 @@
     <div class="topbar">
       <button class="icon-btn" id="btnQuit" aria-label="结束">✕</button>
       <div class="tb-mid"><b id="exName">—</b><small id="exMeta"></small></div>
+      <button class="icon-btn" id="btnPair" aria-label="手机体感">📱</button>
+      <button class="icon-btn" id="btnMute" aria-label="静音">🔊</button>
       <button class="icon-btn" id="btnPause" aria-label="暂停">⏸</button>
     </div>
     <div class="train-grid">
@@ -59,7 +62,16 @@
       <div><b id="hudAcc">100%</b><span>准确</span></div>
       <div><b id="hudTime">0s</b><span>剩余</span></div>
     </div>
+    <div class="motion" id="motionMeter"><i id="motionBar"></i><span id="motionTxt">📱 未连接手机</span></div>
     <div class="tapzone" id="tapzone"><span>跟着鼓点敲</span></div>
+
+    <div class="pair" id="pairBox">
+      <b>手机当体感手柄</b>
+      <div class="pair-code" id="pairCodeTxt">····</div>
+      <small>手机打开同一个网址 →「📱 用手机当体感手柄」→ 输入这个码</small>
+      <div class="pair-state" id="pairState">未连接</div>
+      <button class="btn" id="btnPairClose">关闭</button>
+    </div>
   </section>
 
   <!-- 结算页 -->
@@ -77,10 +89,29 @@
     </div>
   </section>
 
+  <!-- 手机采集端 -->
+  <section class="screen" id="s-phone">
+    <div class="topbar">
+      <button class="icon-btn" id="btnPhoneBack" aria-label="返回">✕</button>
+      <div class="tb-mid"><b>手机体感</b><small>拿在手上，跟着动作晃</small></div>
+      <span class="icon-btn ghost"></span>
+    </div>
+    <div class="phone-box">
+      <p>在电脑/平板上开始一个动作，点右上角 📱 拿到 4 位房间码，填在这里。连上之后手机就是体感手柄：晃一下 = 一次击打，同时把运动强度传给电脑。</p>
+      <input class="code-input" id="pairCode" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
+      <button class="btn primary" id="btnConnect">连接</button>
+      <div class="phone-state" id="phoneState">未连接</div>
+      <div class="motion" id="phoneMeter"><i id="phoneBar"></i><span id="phoneTxt">等数据</span></div>
+      <button class="tapzone" id="phoneTap">点这里 = 一次击打</button>
+    </div>
+  </section>
+
 </main>
 <script src="assets/data.js"></script>
 <script src="assets/rig.js"></script>
 <script src="assets/bodymap.js"></script>
+<script src="assets/motion.js"></script>
+<script src="assets/link.js"></script>
 <script src="assets/rhythm.js"></script>
 <script src="assets/app.js"></script>
 </body>
