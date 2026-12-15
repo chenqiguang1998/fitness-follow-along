@@ -41,7 +41,7 @@ const Rhythm = (() => {
         this.master.gain.value = this.muted ? 0 : 0.9;
         this.master.connect(this.ctx.destination);
       }
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (!this.paused && this.ctx.state === 'suspended') this.ctx.resume();
       return this.ctx;
     },
 
@@ -99,7 +99,7 @@ const Rhythm = (() => {
       this.acc += perf() - this.pausedAt;
       this.paused = false;
       if (this.ctx) this.ctx.resume();
-      this.nextBeat = Math.max(0, Math.ceil((this.now() + 0.05) / this.spb));
+      this.nextBeat = Math.max(0, Math.ceil((this.now() + 0.4) / this.spb));
     },
     stop() { this.running = false; clearInterval(this.timer); this.stopMusic(); if (this.ctx) this.ctx.suspend(); },
 

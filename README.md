@@ -2,7 +2,7 @@
 
 场景化的健身跟练网页：选场景 → 跟 SVG 代练动效做 → 踩着鼓点打拍子。
 
-无框架、无构建、无音频文件，纯静态，打开就能用（手机也行）。
+无框架、无构建，纯静态，打开就能用（手机也行）。
 
 在线：https://chenqiguang1998.github.io/fitness-follow-along/
 
@@ -67,13 +67,13 @@ npx serve .                   # 或任意静态服务器，然后浏览器打开
 | `assets/app.js` | 四个页面（选动作 / 训练 / 结算 / 手机体感）的组装 |
 | `tests/selfcheck.mjs` | 纯 `node:assert`：关节不出画面、动作确实在动、音符落在重拍、判定窗口、体感触发防抖 |
 
-时序只认一个时钟（`performance.now()` 折算的逻辑时间），暂停用偏移量补，不用 `AudioContext.suspend` 冻结，避免不同浏览器行为不一致。
+时序只认一个时钟（`performance.now()` 折算的逻辑时间），暂停时把这段时间记进 `acc` 偏移量补回来，同时 `AudioContext.suspend()` 冻住音频，恢复时一并 `resume()`。
 
 ## 素材与许可
 
 - 动作要点、肌群命名对齐 [free-exercise-db](https://github.com/yuhonas/free-exercise-db)（Unlicense，公有领域）。该库的动作配图版权不明，本项目**没有**使用，人偶与肌群图全部 SVG 自绘。
 - 背景音乐：**Downtown Walk** by &lt; e s c p &gt; / FSM Team，80 BPM，来自 [free-stock-music.com](https://www.free-stock-music.com/fsm-team-escp-downtown-walk.html)，许可是 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。使用时请保留页脚与本节署名。
-- 鼓点与击打音效用 WebAudio 实时合成，不含音频文件。
+- 鼓点与击打音效用 WebAudio 实时合成，不需要额外音效文件。
 
 `shortcut: 动作只有 21 个且都是侧视单关节链，加新动作要同时补关键帧和肌群区域，超过 30 个动作时再考虑导入标准数据集。`
 `shortcut: 手机配对只做一对一、只跑 PeerJS 公共信令，没有房间列表和重连退避；约 4 位码够用，人多或想复用房间时换成自己的信令服务。`
