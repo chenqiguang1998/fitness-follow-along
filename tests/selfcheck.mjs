@@ -15,14 +15,8 @@ const { EXERCISES, SCENES, MUSCLES } = load('({ EXERCISES, SCENES, MUSCLES })');
 const Rig = load('Rig'), Rhythm = load('Rhythm'), BodyMap = load('BodyMap');
 const REGIONS = Object.keys(BodyMap.REGIONS);
 
-const merge = (base, over) => {
-  const o = { ...base };
-  for (const k in over) {
-    o[k] = ['arm', 'leg', 'armB', 'legB'].includes(k) ? { ...(base[k] || {}), ...over[k] } : over[k];
-  }
-  return o;
-};
-const framesOf = ex => ex.keys.map(k => ({ at: k.at, v: Rig.resolve(merge(ex.base, k.pose)) }));
+const framesOf = ex => Rig.buildFrames(ex);
+
 const poseAt = (ex, u) => {
   const v = Rig.sample(ex.frames, u);
   return { v, ...Rig.chain([v[0], v[1]], v[2], v[3], [v[4], v[5]], [v[8], v[9], v[10]]) };
@@ -63,7 +57,7 @@ for (const ex of EXERCISES) {
             Rig.chain([v[0] + 8, v[1]], v[2], v[3], [v[6], v[7]], [v[11], v[12], v[13]])];
   };
   const a = sides(0), b = sides(1 / 4), c = sides(2 / 4);
-  const span = Math.max(...[0, 1].flatMap(i => ['hip', 'sh', 'knee', 'elbow', 'wrist']
+  const span = Math.max(...[0, 1].flatMap(i => ['hip', 'sh', 'knee', 'ankle', 'toe', 'elbow', 'wrist']
     .map(k => Math.max(
       Math.hypot(a[i][k][0] - b[i][k][0], a[i][k][1] - b[i][k][1]),
       Math.hypot(a[i][k][0] - c[i][k][0], a[i][k][1] - c[i][k][1])))));

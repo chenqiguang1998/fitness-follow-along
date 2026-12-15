@@ -62,7 +62,7 @@ const EXERCISES = [
     bpm: 60, bpr: 4, reps: 10, accents: [0, 2],
     muscles: { p: ['abdominals'], s: ['obliques', 'hipflexors'] },
     cues: ['腰背贴紧床面，别拱起来', '对侧手脚慢慢伸远', '呼气时把肋骨压下去'],
-    base: { hip: [170, 258], torso: 268, head: -8, arm: { a: [180, 178] }, leg: { a: [180, 90, 90] }, legB: { a: [180, 90, 90] } },
+    base: { hip: [170, 258], torso: 268, head: -8, arm: { a: [180, 178] }, leg: { ankle: [214, 212], foot: 90 }, legB: { ankle: [214, 212], foot: 90 } },
     keys: [
       { at: 0,    pose: {} },
       { at: 0.45, pose: { leg: { ankle: [259, 252], foot: 100 }, arm: { a: [200, 198] } } },
@@ -143,6 +143,152 @@ const EXERCISES = [
       { at: 0,   pose: { torso: 80, head: -18 } },
       { at: 0.5, pose: { torso: 100, head: 26 } },
       { at: 1,   pose: { torso: 80, head: -18 } }
+    ]
+  },
+  {
+    id: 'seatedcalf', name: '坐姿踮脚', scene: ['desk'], prop: 'chair', phase: ['提踵', '落跟'],
+    bpm: 80, bpr: 2, reps: 16, accents: [0],
+    muscles: { p: ['calves'], s: [] },
+    cues: ['脚尖踩地不动，脚跟抬到最高', '顶上停半秒再慢慢落', '开会时也能做，不出声'],
+    base: { hip: [150, 226], torso: 176, arm: { a: [70, 80] }, leg: { ankle: [196, 270], foot: 88 } },
+    keys: [
+      { at: 0,   pose: {} },
+      { at: 0.5, pose: { hip: [150, 222], leg: { ankle: [200, 258], foot: 52 } } },
+      { at: 1,   pose: {} }
+    ]
+  },
+  {
+    id: 'seatedknee', name: '坐姿抬膝', scene: ['desk'], prop: 'chair', phase: ['抬膝', '放下'], alt: true,
+    bpm: 64, bpr: 4, reps: 10, accents: [0, 2],
+    muscles: { p: ['abdominals', 'hipflexors'], s: ['quadriceps'] },
+    cues: ['背别靠死椅背，微微收腹', '膝盖抬到接近胸口', '抬的时候呼气'],
+    base: { hip: [150, 226], torso: 174, arm: { a: [70, 80] }, leg: { ankle: [196, 270], foot: 88 }, legB: { a: [90, 0, 88] } },
+    keys: [
+      { at: 0,    pose: {} },
+      { at: 0.45, pose: { legB: { a: [118, -55, 90] } } },
+      { at: 0.55, pose: { legB: { a: [118, -55, 90] } } },
+      { at: 1,    pose: {} }
+    ]
+  },
+  {
+    id: 'seatedext', name: '坐姿伸膝', scene: ['desk'], prop: 'chair', phase: ['伸膝', '收回'], alt: true,
+    bpm: 66, bpr: 4, reps: 10, accents: [0, 2],
+    muscles: { p: ['quadriceps'], s: ['abdominals'] },
+    cues: ['大腿别离椅面，只动膝盖', '伸到最直停一秒，感受大腿前侧收紧', '慢慢放，别砸下来'],
+    base: { hip: [150, 226], torso: 176, arm: { a: [70, 80] }, leg: { ankle: [196, 270], foot: 88 }, legB: { a: [90, 0, 88] } },
+    keys: [
+      { at: 0,    pose: {} },
+      { at: 0.45, pose: { legB: { a: [90, 88, 90] } } },
+      { at: 0.55, pose: { legB: { a: [90, 88, 90] } } },
+      { at: 1,    pose: {} }
+    ]
+  },
+  {
+    id: 'goodmorning', name: '站姿早安式', scene: ['home'], prop: 'mat', phase: ['俯身', '起身'],
+    bpm: 62, bpr: 4, reps: 10, accents: [0, 2],
+    muscles: { p: ['hamstrings', 'lowerback'], s: ['glutes'] },
+    cues: ['屁股往后推，不是弯腰', '背保持一条直线', '腘绳肌有拉伸感就够，别硬下'],
+    base: { hip: [150, 180], torso: 181, arm: { a: [5, 5] }, leg: { ankle: [150, 270], foot: 88 } },
+    keys: [
+      { at: 0,    pose: {} },
+      { at: 0.45, pose: { hip: [150, 186], torso: 135, head: -14 } },
+      { at: 0.55, pose: { hip: [150, 186], torso: 135, head: -14 } },
+      { at: 1,    pose: {} }
+    ]
+  },
+  {
+    id: 'lunge', name: '原地弓步蹲', scene: ['home'], prop: 'mat', phase: ['下蹲', '起身'],
+    bpm: 62, bpr: 4, reps: 10, accents: [0, 2],
+    muscles: { p: ['quadriceps', 'glutes'], s: ['hamstrings', 'abdominals'] },
+    cues: ['前脚膝盖对准脚尖', '后脚脚跟抬起，重心在两腿之间', '上身保持直立'],
+    base: { hip: [150, 180], torso: 180, arm: { a: [40, 20] }, leg: { ankle: [196, 270], foot: 88 }, legB: { ankle: [104, 270], foot: 78 } },
+    keys: [
+      { at: 0,    pose: {} },
+      { at: 0.45, pose: { hip: [150, 215], torso: 176 } },
+      { at: 0.55, pose: { hip: [150, 215], torso: 176 } },
+      { at: 1,    pose: {} }
+    ]
+  },
+  {
+    id: 'pushup', name: '俯卧撑', scene: ['home'], prop: 'mat', phase: ['下压', '撑起'],
+    bpm: 58, bpr: 4, reps: 8, accents: [0, 2],
+    muscles: { p: ['chest', 'triceps'], s: ['deltoids', 'abdominals'] },
+    cues: ['手在肩正下方，肘往斜后方折', '身体像一块板，屁股别塌', '撑不起来就跪着做'],
+    base: { hip: [150, 205], torso: 92, head: -16, arm: { hand: [214, 268], bend: -1 }, leg: { ankle: [112, 262], foot: 255 } },
+    keys: [
+      { at: 0,    pose: {} },
+      { at: 0.45, pose: { hip: [150, 232], head: -8 } },
+      { at: 0.55, pose: { hip: [150, 232], head: -8 } },
+      { at: 1,    pose: {} }
+    ]
+  },
+  {
+    id: 'wallpush', name: '推墙俯卧撑', scene: ['desk', 'home'], prop: 'wall', phase: ['下压', '推回'],
+    bpm: 66, bpr: 4, reps: 10, accents: [0, 2],
+    muscles: { p: ['chest', 'triceps'], s: ['deltoids'] },
+    cues: ['手撑墙与肩同高', '身体一条线往下靠', '推回时别锁死肘'],
+    base: { hip: [150, 180], torso: 150, head: 8, arm: { hand: [238, 128], bend: -1 }, leg: { ankle: [150, 270], foot: 88 } },
+    keys: [
+      { at: 0,    pose: {} },
+      { at: 0.45, pose: { hip: [172, 180] } },
+      { at: 0.55, pose: { hip: [172, 180] } },
+      { at: 1,    pose: {} }
+    ]
+  },
+  {
+    id: 'legcurl', name: '站姿后勾腿', scene: ['commute'], prop: 'bar', phase: ['勾腿', '放下'], alt: true,
+    bpm: 68, bpr: 4, reps: 10, accents: [0, 2],
+    muscles: { p: ['hamstrings'], s: ['glutes', 'calves'] },
+    cues: ['大腿不动，只折小腿', '脚跟往屁股方向勾', '站不稳就扶一下扶手'],
+    base: { hip: [150, 180], torso: 181, arm: { a: [60, 75] }, leg: { ankle: [150, 270], foot: 88 }, legB: { a: [6, 0, 88] } },
+    keys: [
+      { at: 0,    pose: {} },
+      { at: 0.45, pose: { legB: { a: [0, 190, 180] } } },
+      { at: 0.55, pose: { legB: { a: [0, 190, 180] } } },
+      { at: 1,    pose: {} }
+    ]
+  },
+  {
+    id: 'legraise', name: '仰卧抬腿', scene: ['bed'], prop: 'bed', phase: ['抬腿', '放下'],
+    bpm: 60, bpr: 4, reps: 10, accents: [0, 2],
+    muscles: { p: ['abdominals'], s: ['hipflexors', 'quadriceps'] },
+    cues: ['腰贴住床面，别反弓', '腿伸不直就微屈膝', '放到快贴床再抬起'],
+    base: { hip: [170, 258], torso: 268, head: -6, arm: { a: [80, 84] }, leg: { a: [90, 90, 90] } },
+    keys: [
+      { at: 0,    pose: {} },
+      { at: 0.45, pose: { leg: { a: [160, 160, 90] } } },
+      { at: 0.55, pose: { leg: { a: [160, 160, 90] } } },
+      { at: 1,    pose: {} }
+    ]
+  },
+  {
+    id: 'birddog', name: '鸟狗式', scene: ['bed'], prop: 'bed', phase: ['伸展', '收回'], alt: true,
+    bpm: 56, bpr: 4, reps: 8, accents: [0, 2],
+    muscles: { p: ['lowerback', 'glutes'], s: ['abdominals', 'hamstrings'] },
+    cues: ['对侧手脚同时伸远', '骨盆别转，像顶着杯子', '伸出去时呼气'],
+    base: {
+      hip: [150, 200], torso: 90, head: 0,
+      arm: { hand: [200, 252], bend: -1 }, armB: { hand: [200, 252], bend: -1 },
+      leg: { ankle: [104, 252], foot: 270 }, legB: { ankle: [104, 252], foot: 270 }
+    },
+    keys: [
+      { at: 0,    pose: {} },
+      { at: 0.45, pose: { arm: { hand: [266, 180], bend: -1 }, leg: { ankle: [62, 200], foot: 270 }, head: -14 } },
+      { at: 0.55, pose: { arm: { hand: [266, 180], bend: -1 }, leg: { ankle: [62, 200], foot: 270 }, head: -14 } },
+      { at: 1,    pose: {} }
+    ]
+  },
+  {
+    id: 'superman', name: '超人式', scene: ['bed'], prop: 'bed', phase: ['抬起', '落下'],
+    bpm: 56, bpr: 4, reps: 8, accents: [0, 2],
+    muscles: { p: ['lowerback'], s: ['glutes', 'hamstrings'] },
+    cues: ['趴平，额头朝下', '手脚同时离开床面一点就够', '别仰脖子，看地面'],
+    base: { hip: [150, 262], torso: 92, head: -6, arm: { a: [95, 92] }, leg: { a: [270, 270, 270] } },
+    keys: [
+      { at: 0,    pose: {} },
+      { at: 0.45, pose: { torso: 86, head: -20, arm: { a: [140, 135] }, leg: { a: [250, 250, 270] } } },
+      { at: 0.55, pose: { torso: 86, head: -20, arm: { a: [140, 135] }, leg: { a: [250, 250, 270] } } },
+      { at: 1,    pose: {} }
     ]
   }
 ];

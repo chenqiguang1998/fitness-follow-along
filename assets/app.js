@@ -2,22 +2,11 @@
   const $ = s => document.querySelector(s);
   const state = { screen: 'home', scene: 'home', ex: null, raf: 0, noteEls: [], paused: false };
 
-  // 关键帧先压平成数字向量，插值才不会在"角度 / IK 目标点"两种写法间打架
-  const merge = (base, over) => {
-    const o = { ...base };
-    for (const k in over) {
-      o[k] = (k === 'arm' || k === 'leg' || k === 'armB' || k === 'legB')
-        ? { ...(base[k] || {}), ...over[k] }
-        : over[k];
-    }
-    return o;
-  };
+  // 关键帧合成 + 时长预算，插值和 IK 都由 rig.js 负责
   EXERCISES.forEach(ex => {
-    ex.frames = ex.keys.map(k => ({ at: k.at, v: Rig.resolve(merge(ex.base, k.pose)) }));
+    ex.frames = Rig.buildFrames(ex);
     ex.dur = ex.reps * ex.bpr * 60 / ex.bpm;
   });
-
-  const swapLimb = v => [v[0], v[1], v[2], v[3], v[6], v[7], v[4], v[5], v[11], v[12], v[13], v[8], v[9], v[10]];
 
   // ---------- 首页 ----------
   function renderScenes() {
@@ -92,8 +81,7 @@
     const beat = t / spb;
     const rep = Math.floor(beat / ex.bpr);
     const u = Math.min(1, Math.max(0, beat - rep * ex.bpr) / ex.bpr);
-    let v = Rig.sample(ex.frames, u);
-    if (ex.alt && Math.abs(rep % 2) === 1) v = swapLimb(v);
+    const v = Rig.sample(ex.frames, u, ex.alt && Math.abs(rep % 2) === 1);
     const nearest = Math.round(beat) * spb;
     const pulse = t < 0 ? 0 : Math.max(0, 1 - Math.abs(t - nearest) / 0.16);
     Rig.render(v, { pulse });

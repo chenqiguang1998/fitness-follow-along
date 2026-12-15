@@ -25,33 +25,71 @@ const Rig = (() => {
     return [90 - pick * 180 / Math.PI, 90 - t2 * 180 / Math.PI];
   }
 
-  // 关键帧里的 pose 允许混合角度和 IK 目标点，这里统一压平成 14 个数字，插值才不会错形式。
+  // pose 允许混用"关节角"和"IK 目标点"。先在关键帧之间插值原始 pose，再跑 IK，
+  // 这样髋部移动时脚依然钉在原地，不会跟着滑。
   function resolve(p) {
     const hip = p.hip.slice(), sh = add(hip, dir(p.torso, TORSO));
     const arm = s => !s ? [0, 0] : (s.hand ? ik2(sh, s.hand, UPPER, FORE, s.bend == null ? -1 : s.bend) : s.a.slice());
     const leg = s => !s ? [0, 0, 88] : (s.ankle
       ? ik2(hip, s.ankle, THIGH, SHIN, 1).concat([s.foot == null ? 88 : s.foot])
       : s.a.slice());
-    const a = arm(p.arm), b = arm(p.armB || p.arm);
-    const l = leg(p.leg), m = leg(p.legB || p.leg);
+    const a = arm(p.arm), b = arm(p.armB), l = leg(p.leg), m = leg(p.legB);
     return [hip[0], hip[1], p.torso, p.head || 0, a[0], a[1], b[0], b[1], l[0], l[1], l[2], m[0], m[1], m[2]];
   }
 
-  function lerp(a, b, k) {
-    const o = new Array(a.length);
-    for (let i = 0; i < a.length; i++) o[i] = a[i] + (b[i] - a[i]) * k;
-    return o;
+  // 把 data.js 的 base + 关键帧合成为可直接插值的规范化 pose
+  function buildFrames(ex) {
+    const merge = (base, over) => {
+      const o = { ...base };
+      for (const k in over) {
+        o[k] = ['arm', 'leg', 'armB', 'legB'].includes(k) ? { ...(base[k] || {}), ...over[k] } : over[k];
+      }
+      return o;
+    };
+    return ex.keys.map(k => {
+      const p = merge(ex.base, k.pose);
+      return {
+        at: k.at,
+        pose: {
+          hip: p.hip, torso: p.torso, head: p.head || 0,
+          arm: p.arm, armB: p.armB || p.arm, leg: p.leg, legB: p.legB || p.leg
+        }
+      };
+    });
+  }
+
+  const ln = (a, b, k) => a + (b - a) * k;
+  const lv = (a, b, k) => [ln(a[0], b[0], k), ln(a[1], b[1], k)];
+
+  function lerpLimb(a, b, k) {
+    if (a.a && b.a) return { a: [ln(a.a[0], b.a[0], k), ln(a.a[1], b.a[1], k), ln(a.a[2] || 0, b.a[2] || 0, k)] };
+    if (a.ankle && b.ankle) return { ankle: lv(a.ankle, b.ankle, k), foot: ln(a.foot == null ? 88 : a.foot, b.foot == null ? 88 : b.foot, k) };
+    if (a.hand && b.hand) return { hand: lv(a.hand, b.hand, k), bend: b.bend };
+    return k < 0.5 ? a : b;
   }
 
   // u ∈ [0,1] 一次动作周期内的进度；缓入缓出，避免机器人式匀速
-  function sample(frames, u) {
+  function sample(frames, u, swap) {
     u = Math.min(1, Math.max(0, u));
     let i = 0;
     while (i < frames.length - 1 && frames[i + 1].at <= u) i++;
-    if (frames[i].at >= u) return frames[i].v.slice();
-    const a = frames[i], b = frames[i + 1];
-    const k = (u - a.at) / (b.at - a.at);
-    return lerp(a.v, b.v, 0.5 - 0.5 * Math.cos(Math.PI * k));
+    const mid = k => {
+      const A = frames[i].pose, B = (frames[i + 1] || frames[i]).pose;
+      return {
+        hip: lv(A.hip, B.hip, k), torso: ln(A.torso, B.torso, k), head: ln(A.head, B.head, k),
+        arm: lerpLimb(A.arm, B.arm, k), armB: lerpLimb(A.armB, B.armB, k),
+        leg: lerpLimb(A.leg, B.leg, k), legB: lerpLimb(A.legB, B.legB, k)
+      };
+    };
+    const A = frames[i], B = frames[i + 1];
+    let p;
+    if (!B || A.at >= u) p = mid(0);
+    else p = mid(0.5 - 0.5 * Math.cos(Math.PI * (u - A.at) / (B.at - A.at)));
+    if (swap) {
+      const t = p.arm; p.arm = p.armB; p.armB = t;
+      const g = p.leg; p.leg = p.legB; p.legB = g;
+    }
+    return resolve(p);
   }
 
   const PROPS = {
@@ -64,7 +102,8 @@ const Rig = (() => {
     sofa: '<rect x="42" y="176" width="19" height="72" rx="7"/><rect x="42" y="212" width="24" height="18" rx="7"/>' +
           '<rect x="52" y="230" width="112" height="15" rx="5"/><rect x="60" y="245" width="7" height="25" rx="3"/>' +
           '<rect x="152" y="245" width="7" height="25" rx="3"/>',
-    bar: '<rect x="266" y="34" width="6" height="236" rx="3"/><rect x="240" y="88" width="58" height="7" rx="3.5"/>'
+    bar: '<rect x="266" y="34" width="6" height="236" rx="3"/><rect x="240" y="88" width="58" height="7" rx="3.5"/>',
+    wall: '<rect x="250" y="12" width="44" height="258" rx="3"/><rect x="12" y="266" width="238" height="6" rx="3"/>'
   };
 
   let el = {};
@@ -147,5 +186,5 @@ const Rig = (() => {
     }
   }
 
-  return { setup, render, sample, resolve, chain, ik2, setProp, TORSO, GROUND, dir, add };
+  return { setup, render, sample, resolve, chain, buildFrames, ik2, setProp, TORSO, GROUND, dir, add };
 })();
