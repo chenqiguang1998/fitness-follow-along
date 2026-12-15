@@ -226,3 +226,11 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .phone-state { text-align: center; font-size: 13px; color: var(--dim); }
 .phone-state.on { color: var(--acc); }
 .icon-btn.ghost { border-color: transparent; background: none; }
+
+/* 手机摄像头画中画：前置镜头要镜像，看着才像照镜子 */
+.stage video.cam {
+  position: absolute; right: 8px; top: 8px; width: 32%; max-width: 130px; aspect-ratio: 3 / 4;
+  object-fit: cover; border-radius: 10px; border: 1px solid rgba(124,247,196,.35);
+  background: #000; display: none; transform: scaleX(-1);
+}
+.stage video.cam.on { display: block; }

@@ -1,7 +1,7 @@
 // 手机↔电脑：PeerJS 公网 P2P，4 位房间码配对。CDN 是唯一外部依赖，加载失败直接报错，不静默降级。
 const Link = (() => {
   const PREFIX = 'fitplay-', CDN = 'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js';
-  const L = { peer: null, conn: null, code: '', onData: null, onState: null };
+  const L = { peer: null, conn: null, code: '', onData: null, onState: null, onStream: null };
   const state = s => L.onState && L.onState(s);
 
   function load() {
@@ -38,6 +38,7 @@ const Link = (() => {
       try { L.peer = await open(PREFIX + code); } catch { continue; }
       L.code = code;
       L.peer.on('connection', c => { L.conn = c; bind(c); });
+      L.peer.on('call', c => { c.answer(); c.on('stream', s => L.onStream && L.onStream(s)); });
       L.peer.on('error', e => state(e.type === 'peer-unavailable' ? '手机没上线' : '网络出错'));
       return code;
     }
@@ -48,8 +49,15 @@ const Link = (() => {
   L.join = async code => {
     await load();
     L.peer = await open();
+    L.code = code;
     L.conn = L.peer.connect(PREFIX + code);
     bind(L.conn);
+  };
+
+  // 手机侧：把摄像头流推给电脑（电脑只收不发）
+  L.call = stream => {
+    if (!L.peer || !L.code) throw new Error('先连上电脑再开摄像头');
+    return L.peer.call(PREFIX + L.code, stream);
   };
 
   L.send = o => { if (L.conn) L.conn.send(o); };

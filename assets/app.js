@@ -211,6 +211,7 @@
       phoneLive = s === '已连接';
       $('#pairState').textContent = s;
       $('#motionTxt').textContent = phoneLive ? '📱 手机已连接' : '📱 未连接手机';
+      if (!phoneLive) { $('#phoneCam').classList.remove('on'); $('#phoneCam').srcObject = null; }
     };
     $('#pairState').textContent = '正在申请房间号…';
     try {
@@ -219,6 +220,12 @@
     } catch (e) { $('#pairState').textContent = e.message; }
   };
   $('#btnPairClose').onclick = () => $('#pairBox').classList.remove('on');
+
+  // 电脑侧：手机摄像头的画面开个小窗看自己动作
+  Link.onStream = s => {
+    $('#phoneCam').srcObject = s;
+    $('#phoneCam').classList.add('on');
+  };
 
   // 手机侧：连上之后开陀螺仪，把强度和倾角发回去
   async function startSensors() {
@@ -253,6 +260,27 @@
       if (s === '已连接' && !sensorsOn) { sensorsOn = true; startSensors(); }
     };
     try { await Link.join(code); } catch (e) { phoneState(e.message); }
+  };
+
+  // 摄像头：只把手机的画面推给电脑，角度识别以后再说
+  let camStream = null;
+  $('#btnCam').onclick = async () => {
+    if (camStream) {
+      camStream.getTracks().forEach(t => t.stop());
+      camStream = null;
+      $('#btnCam').textContent = '📷 开摄像头';
+      return phoneState('摄像头已关');
+    }
+    if (!Link.code) return phoneState('先连上电脑再开摄像头');
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+      Link.call(camStream);
+      $('#btnCam').textContent = '📷 关摄像头';
+      phoneState('摄像头已开 · 电脑右上角能看到', true);
+    } catch (e) {
+      camStream = null;
+      phoneState(e.name === 'NotAllowedError' ? '摄像头被拒绝' : '打不开摄像头：' + e.name);
+    }
   };
 
   // 没有陀螺仪（或没给权限）也能当手柄玩。pointerdown 优先，click 兜底，150ms 内不重复发。

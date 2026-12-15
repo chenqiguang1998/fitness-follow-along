@@ -35,6 +35,7 @@
     <div class="train-grid">
       <div class="stage">
         <svg id="rigSvg" viewBox="0 0 300 300" aria-label="动作示范"></svg>
+        <video class="cam" id="phoneCam" muted playsinline autoplay></video>
         <div class="stage-hud">
           <span id="phaseLabel" class="phase">准备</span>
           <span id="repLabel" class="rep">0 / 0</span>
@@ -100,6 +101,7 @@
       <p>在电脑/平板上开始一个动作，点右上角 📱 拿到 4 位房间码，填在这里。连上之后手机就是体感手柄：晃一下 = 一次击打，同时把运动强度传给电脑。</p>
       <input class="code-input" id="pairCode" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
       <button class="btn primary" id="btnConnect">连接</button>
+      <button class="btn" id="btnCam">📷 开摄像头</button>
       <div class="phone-state" id="phoneState">未连接</div>
       <div class="motion" id="phoneMeter"><i id="phoneBar"></i><span id="phoneTxt">等数据</span></div>
       <button class="tapzone" id="phoneTap">点这里 = 一次击打</button>
